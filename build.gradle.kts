@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.shykial.aoc"
-version = "0.0.1"
+version = "0.0.2"
 
 repositories {
     mavenCentral()
@@ -15,8 +15,13 @@ dependencies {
     implementation(libs.bundles.ktor.client)
 }
 
+ktlint {
+    version = libs.versions.ktlint
+}
+
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
+    explicitApi()
 }
 
 gradlePlugin {

@@ -2,19 +2,20 @@ package com.shykial.aoc.inputsDownloader
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.get
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.kotlin.dsl.property
 import org.gradle.kotlin.dsl.register
 import java.nio.file.Path
 import java.time.Month
 import java.time.ZonedDateTime
 
 private const val DEFAULT_INPUTS_DIRECTORY_NAME = "inputs"
+private const val DEFAULT_DAYS_IN_AOC = 25
 
-class InputsDownloaderPlugin : Plugin<Project> {
+public class InputsDownloaderPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             val downloadInputsExtension = extensions.create<DownloadInputsExtension>("downloadAocInputs")
@@ -28,6 +29,7 @@ class InputsDownloaderPlugin : Plugin<Project> {
 
     private fun DownloadInputsTask.applyFromExtension(downloadInputsExtension: DownloadInputsExtension) {
         aocYear.set(downloadInputsExtension.aocYear)
+        daysInAoc.set(downloadInputsExtension.daysInAoc)
         inputsDirectory.set(downloadInputsExtension.inputsDirectory)
         fileNameMapping.set(downloadInputsExtension.fileNameMapping)
         sessionCookieProvider.set(downloadInputsExtension.sessionCookieProvider)
@@ -35,6 +37,7 @@ class InputsDownloaderPlugin : Plugin<Project> {
 
     private fun DownloadInputsExtension.applyConventions(project: Project) = apply {
         aocYear.convention(project.provider { getCurrentAocYear() })
+        daysInAoc.convention(DEFAULT_DAYS_IN_AOC)
         inputsDirectory.convention(project.provider { project.getDefaultInputsDirectory() })
         fileNameMapping.convention { it.toDefaultAocFileName() }
     }
@@ -46,28 +49,28 @@ class InputsDownloaderPlugin : Plugin<Project> {
         }
     }
 
-    private fun Project.getDefaultInputsDirectory(): Path =
-        project.extensions.getByType<SourceSetContainer>()["main"]
-            .resources
-            .srcDirs
-            .first()
-            .resolve(DEFAULT_INPUTS_DIRECTORY_NAME)
-            .toPath()
+    private fun Project.getDefaultInputsDirectory(): Path = project.extensions.getByType<SourceSetContainer>()["main"]
+        .resources
+        .srcDirs
+        .first()
+        .resolve(DEFAULT_INPUTS_DIRECTORY_NAME)
+        .toPath()
 
     private fun Int.toDefaultAocFileName() = "Day${this.toString().padStart(2, '0')}.txt"
 }
 
-abstract class DownloadInputsExtension(project: Project) {
-    val aocYear = project.objects.property<Int>()
-    val inputsDirectory = project.objects.property<Path>()
-    internal val sessionCookieProvider = project.objects.property<() -> String>()
-    internal val fileNameMapping = project.objects.property<(Int) -> String>()
+public abstract class DownloadInputsExtension {
+    public abstract val aocYear: Property<Int>
+    public abstract val daysInAoc: Property<Int>
+    public abstract val inputsDirectory: Property<Path>
+    internal abstract val sessionCookieProvider: Property<() -> String>
+    internal abstract val fileNameMapping: Property<(Int) -> String>
 
-    fun sessionCookie(block: () -> String) {
+    public fun sessionCookie(block: () -> String) {
         sessionCookieProvider.set(block)
     }
 
-    fun fileNameMapping(block: (Int) -> String) {
+    public fun fileNameMapping(block: (Int) -> String) {
         fileNameMapping.set(block)
     }
 }
